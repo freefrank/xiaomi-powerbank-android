@@ -121,7 +121,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val dev = usb.deviceList.values.firstOrNull(::isPowerBank)
         if (dev == null) {
             _state.update {
-                it.copy(phase = Phase.NoDevice, message = "没有检测到充电宝。连续按 8 次充电宝按钮进入数据传输模式，再用 OTG 接到手机。")
+                it.copy(phase = Phase.NoDevice, message = "没有检测到充电宝")
             }
             return
         }
