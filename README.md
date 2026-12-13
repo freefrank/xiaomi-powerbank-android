@@ -15,6 +15,10 @@ An Android app that talks to Xiaomi power banks over USB HID (USB Host / OTG). I
 - Turn Qi2.2 wireless charging on or off
 - Send raw hex frames, with a TX/RX log
 
+## Download
+
+Get the APK from [Releases](https://github.com/freefrank/xiaomi-powerbank-android/releases).
+
 ## Usage
 
 1. Press the power bank button 8 times in a row to enter data transfer mode.

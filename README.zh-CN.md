@@ -15,6 +15,10 @@
 - 开启或关闭 Qi2.2 无线充电
 - 发送原始十六进制帧，附带收发日志
 
+## 下载
+
+在 [Releases](https://github.com/freefrank/xiaomi-powerbank-android/releases) 下载 APK。
+
 ## 使用
 
 1. 连续按 8 次充电宝按钮，进入数据传输模式。
