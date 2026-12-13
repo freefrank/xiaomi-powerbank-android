@@ -49,6 +49,7 @@ object Protocol {
         Model(12, "小米充电宝 磁吸自带线 10000 45W", "WPB1025"),
         Model(13, "小米自带线充电宝 10000 口袋版 2026", "P15"),
         Model(14, "小米自带线充电宝 20000 22.5W 2026", "PB2020"),
+        Model(16, "小米金沙江充电宝 10000", "--"),
     )
 
     fun crc8(data: ByteArray, length: Int = data.size): Int {

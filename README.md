@@ -43,7 +43,7 @@ When plugged into a phone, the power bank often takes the USB host role and trea
 
 ## Supported devices
 
-The app matches USB vendor IDs `0x2717` (Xiaomi) and `0x1A86` (WCH). Model IDs 1–14 from the original project are recognized, including PB1067MI, P15, PB2045MI, PB2020, PB2067MI, P25, NPB1055R, AC1067, WPB1025S, WPB0525S, WPB1007ZX and WPB1025.
+The app matches USB vendor IDs `0x2717` (Xiaomi) and `0x1A86` (WCH). Model IDs 1–14 from the original project are recognized, including PB1067MI, P15, PB2045MI, PB2020, PB2067MI, P25, NPB1055R, AC1067, WPB1025S, WPB0525S, WPB1007ZX and WPB1025, plus ID 16 (Xiaomi Jinshajiang power bank 10000).
 
 ## Build
 
