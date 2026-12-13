@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 0x2717 小米 -->
+    <usb-device vendor-id="10007" class="3" />
+    <!-- 0x1A86 沁恒 WCH（部分型号使用） -->
+    <usb-device vendor-id="6790" class="3" />
+</resources>
