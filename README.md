@@ -27,6 +27,20 @@ Get the APK from [Releases](https://github.com/freefrank/xiaomi-powerbank-androi
 
 The phone must support USB Host (OTG). Android 8.0 (API 26) or later.
 
+### Nothing happens when plugged in
+
+When plugged into a phone, the power bank often takes the USB host role and treats the phone as the device being charged, so the phone cannot see it. To fix it:
+
+1. Turn on the system OTG switch, if the phone has one (some turn it off after a while).
+2. Keep it plugged in, open the phone's USB connection settings and set "USB controlled by" to "This device".
+3. If there is no such option, run this over adb from a computer:
+
+   ```
+   adb shell dumpsys usb set-port-roles port0 sink host
+   ```
+
+   The phone becomes the host and sees the power bank, while the power bank keeps charging it. Repeat after every replug.
+
 ## Supported devices
 
 The app matches USB vendor IDs `0x2717` (Xiaomi) and `0x1A86` (WCH). Model IDs 1–14 from the original project are recognized, including PB1067MI, P15, PB2045MI, PB2020, PB2067MI, P25, NPB1055R, AC1067, WPB1025S, WPB0525S, WPB1007ZX and WPB1025.

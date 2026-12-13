@@ -140,6 +140,13 @@ private fun ConnectionCard(s: UiState, vm: MainViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(
+                "插上后没反应：充电宝把手机当成了被充电的一方。打开系统的 OTG 开关，" +
+                    "再到 USB 连接设置里把“USB 控制方”改成“本设备”。" +
+                    "没有这个选项时，可在电脑上执行 adb shell dumpsys usb set-port-roles port0 sink host。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         s.transportInfo?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         Spacer(Modifier.height(8.dp))

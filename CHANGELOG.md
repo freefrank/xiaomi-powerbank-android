@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Release builds are signed with a dedicated release key.
+- Connection card and README explain what to do when the phone does not see the power bank (switch the phone to USB host).
 
 ## 0.1.0 - 2026-12-12
 
