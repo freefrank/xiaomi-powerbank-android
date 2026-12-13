@@ -39,6 +39,8 @@ The app matches USB vendor IDs `0x2717` (Xiaomi) and `0x1A86` (WCH). Model IDs 1
 
 Requires JDK 17+ and Android SDK platform 34. Set `sdk.dir` in `local.properties`. On a local machine the build output goes to `%LOCALAPPDATA%/xiaomi-powerbank-android-build` (override with `XPB_BUILD_DIR`); CI uses the default `build/` directory.
 
+Release signing reads `XPB_KEYSTORE`, `XPB_KEYSTORE_PASSWORD`, `XPB_KEY_ALIAS` and `XPB_KEY_PASSWORD` from the environment, or `storeFile`, `storePassword`, `keyAlias` and `keyPassword` from `keystore.properties` in the repo root (ignored by git). Without either, release builds are signed with the debug key.
+
 ## Protocol
 
 - Frame: `HEAD(0xA5) + CMD + LEN + payload + CRC8`, padded to 32 bytes

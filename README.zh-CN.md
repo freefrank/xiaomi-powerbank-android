@@ -39,6 +39,8 @@
 
 需要 JDK 17+ 和 Android SDK platform 34，在 `local.properties` 中设置 `sdk.dir`。本地构建产物输出到 `%LOCALAPPDATA%/xiaomi-powerbank-android-build`（可用 `XPB_BUILD_DIR` 覆盖）；CI 使用默认的 `build/` 目录。
 
+正式签名从环境变量 `XPB_KEYSTORE`、`XPB_KEYSTORE_PASSWORD`、`XPB_KEY_ALIAS`、`XPB_KEY_PASSWORD` 读取，或从仓库根目录的 `keystore.properties`（已被 git 忽略）读取 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`。两者都没有时，release 包用 debug key 签名。
+
 ## 协议
 
 - 帧格式：`HEAD(0xA5) + CMD + LEN + payload + CRC8`，填充到 32 字节

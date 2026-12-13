@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -16,13 +18,31 @@ android {
         versionName = "0.1.0"
     }
 
+    // 正式签名：优先读环境变量（CI），否则读仓库根目录的 keystore.properties（已被 git 忽略）。
+    // 两者都没有时 release 用 debug key 签名，方便直接安装。
+    // 以后的版本必须一直用同一个 key 签名，Android 才允许覆盖安装更新。
+    val props = Properties().apply {
+        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    fun signing(env: String, prop: String): String? = System.getenv(env) ?: props.getProperty(prop)
+    val ks = signing("XPB_KEYSTORE", "storeFile")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (ks != null) {
+            create("release") {
+                storeFile = ks
+                storePassword = signing("XPB_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = signing("XPB_KEY_ALIAS", "keyAlias") ?: "xiaomipb"
+                keyPassword = signing("XPB_KEY_PASSWORD", "keyPassword") ?: storePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // 没有正式签名配置时用 debug key 签名，方便直接安装
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
