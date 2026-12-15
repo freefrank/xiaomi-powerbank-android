@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-15
 
 - One-tap "switch to host" button: makes the phone the USB host through Shizuku or root, then connects to the power bank.
 - "Open USB settings" button for changing "USB controlled by" by hand.

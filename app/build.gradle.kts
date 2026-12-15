@@ -14,8 +14,8 @@ android {
         applicationId = "dev.xiaomipb.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
     }
 
     // 正式签名：优先读环境变量（CI），否则读仓库根目录的 keystore.properties（已被 git 忽略）。
