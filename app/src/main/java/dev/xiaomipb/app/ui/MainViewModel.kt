@@ -23,6 +23,10 @@ import dev.xiaomipb.app.protocol.Protocol
 import dev.xiaomipb.app.protocol.Qi2Status
 import dev.xiaomipb.app.protocol.hexToBytes
 import dev.xiaomipb.app.protocol.toHex
+import dev.xiaomipb.app.privileged.PortState
+import dev.xiaomipb.app.privileged.PrivilegedShell
+import dev.xiaomipb.app.privileged.ShellAccess
+import dev.xiaomipb.app.privileged.UsbRoles
 import dev.xiaomipb.app.usb.HidTransport
 import dev.xiaomipb.app.usb.PowerBankClient
 import kotlinx.coroutines.Job
@@ -57,6 +61,8 @@ data class UiState(
     val busy: Boolean = false,
     val liveRefresh: Boolean = false,
     val rawResult: String? = null,
+    val hostBusy: Boolean = false,
+    val hostMessage: String? = null,
     val log: List<String> = emptyList(),
 )
 
@@ -72,6 +78,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var device: UsbDevice? = null
     private var heartbeatJob: Job? = null
     private var liveJob: Job? = null
+    private var hostJob: Job? = null
+    private var connecting = false
+    private val shell = PrivilegedShell(app)
 
     private val permissionAction = "${app.packageName}.USB_PERMISSION"
     private val timeFmt = SimpleDateFormat("HH:mm:ss", Locale.US)
@@ -135,6 +144,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun requestOrConnect(dev: UsbDevice) {
+        if (client != null || connecting || _state.value.phase == Phase.WaitingPermission) return
         if (usb.hasPermission(dev)) {
             connect(dev)
             return
@@ -147,7 +157,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun connect(dev: UsbDevice) {
-        if (client != null) return
+        if (client != null || connecting) return
+        connecting = true
         viewModelScope.launch {
             _state.update { it.copy(phase = Phase.Connecting, message = "正在连接…", busy = true) }
             appendLog("打开 %s VID=0x%04X PID=0x%04X".format(dev.productName ?: "?", dev.vendorId, dev.productId))
@@ -165,6 +176,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
+            connecting = false
             result.onSuccess { (c, hello) ->
                 client = c
                 device = dev
@@ -268,6 +280,75 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearLog() = _state.update { it.copy(log = emptyList()) }
 
+    /**
+     * 一键把手机切成 USB 主机。充电宝插上后常常自己当主机、把手机当成被充电的一方，
+     * 这时手机看不到它。需要 shell 权限（Shizuku）或 root 执行 dumpsys usb set-port-roles。
+     */
+    fun switchToHost() {
+        if (client != null || hostJob?.isActive == true) return
+        hostJob = viewModelScope.launch {
+            _state.update { it.copy(hostBusy = true, hostMessage = "正在切换为主机…") }
+            val msg = runCatching { doSwitchToHost() }.getOrElse { "切换失败: ${it.message}" }
+            msg?.let(::appendLog)
+            _state.update { it.copy(hostBusy = false, hostMessage = msg) }
+        }
+    }
+
+    private suspend fun doSwitchToHost(): String? {
+        var access = shell.access()
+        if (access == ShellAccess.ShizukuNotRunning) {
+            // 应用刚启动时 Shizuku 的 binder 可能还没送到
+            for (i in 0 until 5) {
+                delay(200)
+                access = shell.access()
+                if (access != ShellAccess.ShizukuNotRunning) break
+            }
+        }
+        when (access) {
+            ShellAccess.ShizukuNeedsPermission -> {
+                if (!shell.requestShizukuPermission()) return "Shizuku 授权被拒绝"
+                access = ShellAccess.ShizukuReady
+            }
+            ShellAccess.ShizukuNotRunning -> return "Shizuku 没有运行：打开 Shizuku 并启动服务后再试。"
+            ShellAccess.ShizukuTooOld -> return "Shizuku 版本太旧，请更新后再试。"
+            ShellAccess.None -> return "一键切换需要 Shizuku 或 root。也可以点“打开 USB 设置”，把“USB 控制方”改成“本设备”。"
+            ShellAccess.ShizukuReady, ShellAccess.Root -> Unit
+        }
+        appendLog("通过 ${if (access == ShellAccess.Root) "root" else "Shizuku"} 切换 USB 角色")
+
+        // 刚插上时端口要过几百毫秒才允许改数据角色
+        var port: PortState? = null
+        for (i in 0 until 6) {
+            port = UsbRoles.parsePorts(shell.exec("dumpsys usb", access).output).firstOrNull { it.connected }
+            if (port != null && port.canChangeDataRole != false) break
+            delay(500)
+        }
+        val p = port ?: return "没检测到 USB 连接：确认充电宝已进入数据模式（连按 8 次按钮）并插好。"
+        appendLog("端口 ${p.id}：供电 ${p.powerRole}，数据 ${p.dataRole}")
+
+        if (p.dataRole != "host") {
+            val cmd = UsbRoles.hostCommand(p)
+            appendLog("执行: $cmd")
+            val r = shell.exec(cmd, access)
+            r.output.trim().takeIf { it.isNotEmpty() }?.let { appendLog(it.lines().last()) }
+            if (!r.ok) return "切换命令失败（退出码 ${r.exitCode}）"
+        }
+
+        for (i in 0 until 16) {
+            usb.deviceList.values.firstOrNull(::isPowerBank)?.let { dev ->
+                requestOrConnect(dev)
+                return "已切换为主机"
+            }
+            delay(500)
+        }
+        val now = UsbRoles.parsePorts(shell.exec("dumpsys usb", access).output).firstOrNull { it.connected }
+        return if (now?.dataRole == "host") {
+            "手机已经是主机，但没认到充电宝：确认充电宝在数据模式（连按 8 次按钮）。"
+        } else {
+            "充电宝没有接受切换（当前数据角色: ${now?.dataRole ?: "未知"}）。确认系统 OTG 开关已打开，拔插后再试。"
+        }
+    }
+
     fun disconnect() {
         closeClient(sendDisconnect = true)
         _state.update { UiState(phase = Phase.Idle, message = "已断开", log = it.log) }
@@ -286,6 +367,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         runCatching { getApplication<Application>().unregisterReceiver(receiver) }
+        shell.release()
         heartbeatJob?.cancel()
         liveJob?.cancel()
         client?.let { c -> io.executor.execute { runCatching { c.close() } } }

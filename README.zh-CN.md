@@ -31,19 +31,13 @@
 
 充电宝插到手机上时，常常会自己当 USB 主机、把手机当成被充电的一方，这时手机看不到它。处理方法：
 
-1. 打开系统的 OTG 开关（部分系统有，闲置一段时间会自动关闭）。
-2. 保持插着，到手机的 USB 连接设置里把"USB 控制方"改成"本设备"。
-3. 没有这个选项时，用电脑通过 adb 执行：
-
-   ```
-   adb shell dumpsys usb set-port-roles port0 sink host
-   ```
-
-   手机切成主机后会认到充电宝，同时继续由充电宝供电。每次重新插拔后都要再做一次。
+- **一键切主机**：在连接卡片里点"一键切主机"。需要 [Shizuku](https://shizuku.rikka.app/)（用无线调试启动即可，不用 root）或 root。第一次会弹 Shizuku 授权。切换后手机当主机，同时继续由充电宝供电；每次重新插拔后再点一次。
+- **系统设置**：点"打开 USB 设置"，把"USB 控制方"改成"本设备"（部分系统没有这个选项）。部分系统还要先打开 OTG 开关。
+- **电脑 adb**：`adb shell dumpsys usb set-port-roles port0 sink host`
 
 ## 支持的设备
 
-应用匹配 USB 厂商 ID `0x2717`（小米）和 `0x1A86`（沁恒 WCH），可识别原项目中的型号 ID 1–14，包括 PB1067MI、P15、PB2045MI、PB2020、PB2067MI、P25、NPB1055R、AC1067、WPB1025S、WPB0525S、WPB1007ZX、WPB1025，另加 ID 16（小米金沙江充电宝 10000）。
+应用匹配 USB 厂商 ID `0x2717`（小米）和 `0x1A86`（沁恒 WCH），可识别原项目中的型号 ID 1–14，包括 PB1067MI、P15、PB2045MI、PB2020、PB2067MI、P25、NPB1055R、AC1067、WPB1025S、WPB0525S、WPB1007ZX、WPB1025，另加 ID 16 WPB1026S（小米金沙江充电宝 10000）。
 
 ## 构建
 
@@ -65,4 +59,4 @@
 
 ## 许可
 
-MIT。协议实现来自 xiaomi-powerbank-tools（MIT，© Yomiel）。
+MIT。协议实现来自 xiaomi-powerbank-tools（MIT，© Yomiel）。使用了 Shizuku API（Apache-2.0，© RikkaApps）。

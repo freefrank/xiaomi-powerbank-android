@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- One-tap "switch to host" button: makes the phone the USB host through Shizuku or root, then connects to the power bank.
+- "Open USB settings" button for changing "USB controlled by" by hand.
+- Model ID 16 shows its model code WPB1026S.
+
 ## 0.1.1 - 2026-12-13
 
 - Release builds are signed with a dedicated release key.

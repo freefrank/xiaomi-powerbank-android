@@ -1,5 +1,9 @@
 package dev.xiaomipb.app.ui
 
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -141,9 +146,8 @@ private fun ConnectionCard(s: UiState, vm: MainViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "插上后没反应：充电宝把手机当成了被充电的一方。打开系统的 OTG 开关，" +
-                    "再到 USB 连接设置里把“USB 控制方”改成“本设备”。" +
-                    "没有这个选项时，可在电脑上执行 adb shell dumpsys usb set-port-roles port0 sink host。",
+                "插上后没反应：充电宝把手机当成了被充电的一方。点“一键切主机”（需要 Shizuku 或 root），" +
+                    "或点“打开 USB 设置”把“USB 控制方”改成“本设备”。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -156,7 +160,13 @@ private fun ConnectionCard(s: UiState, vm: MainViewModel) {
                 OutlinedButton(onClick = vm::disconnect) { Text("断开") }
             } else {
                 Button(onClick = vm::scan, enabled = s.phase != Phase.Connecting) { Text("连接") }
+                OutlinedButton(onClick = vm::switchToHost, enabled = !s.hostBusy) { Text("一键切主机") }
             }
+        }
+        if (s.phase != Phase.Connected) {
+            val ctx = LocalContext.current
+            TextButton(onClick = { openUsbSettings(ctx) }) { Text("打开 USB 设置") }
+            s.hostMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
@@ -262,5 +272,20 @@ private fun Row2(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Text(label, Modifier.width(88.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value)
+    }
+}
+
+/** 打开系统 USB 偏好设置（"USB 控制方"在这里）；打不开时退到开发者选项，再退到设置首页 */
+private fun openUsbSettings(ctx: Context) {
+    val candidates = listOf(
+        Intent().setComponent(ComponentName("com.android.settings", "com.android.settings.Settings\$UsbDetailsActivity")),
+        Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
+        Intent(Settings.ACTION_SETTINGS),
+    )
+    for (intent in candidates) {
+        val ok = runCatching {
+            ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+        if (ok) return
     }
 }
